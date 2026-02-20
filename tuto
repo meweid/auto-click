@@ -1,0 +1,179 @@
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local savedPosition = nil
+local tempPosition = nil
+local selecting = false
+local running = false
+local markerPart = nil
+
+-- =========================
+-- GUI
+-- =========================
+local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,350,0,350)
+frame.Position = UDim2.new(0.5,-175,0.5,-175)
+frame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+frame.Active = true
+frame.Draggable = true
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,30)
+title.BackgroundColor3 = Color3.fromRGB(25,25,25)
+title.Text = "Auto Click Controller"
+title.TextColor3 = Color3.new(1,1,1)
+
+-- =========================
+-- SET POSITION
+-- =========================
+local setBtn = Instance.new("TextButton", frame)
+setBtn.Size = UDim2.new(1,-20,0,40)
+setBtn.Position = UDim2.new(0,10,0,40)
+setBtn.Text = "Set Position"
+
+local coordLabel = Instance.new("TextLabel", frame)
+coordLabel.Size = UDim2.new(1,-20,0,60)
+coordLabel.Position = UDim2.new(0,10,0,85)
+coordLabel.Text = "X: -\nY: -\nZ: -"
+coordLabel.TextColor3 = Color3.new(1,1,1)
+coordLabel.BackgroundTransparency = 1
+coordLabel.TextWrapped = true
+
+local confirmBtn = Instance.new("TextButton", frame)
+confirmBtn.Size = UDim2.new(0.5,-15,0,35)
+confirmBtn.Position = UDim2.new(0,10,0,150)
+confirmBtn.Text = "Confirm"
+confirmBtn.Visible = false
+
+local cancelBtn = Instance.new("TextButton", frame)
+cancelBtn.Size = UDim2.new(0.5,-15,0,35)
+cancelBtn.Position = UDim2.new(0.5,5,0,150)
+cancelBtn.Text = "Cancel"
+cancelBtn.Visible = false
+
+-- =========================
+-- SPEED CONTROL
+-- =========================
+local speedLabel = Instance.new("TextLabel", frame)
+speedLabel.Size = UDim2.new(1,-20,0,25)
+speedLabel.Position = UDim2.new(0,10,0,190)
+speedLabel.Text = "Speed Value:"
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.BackgroundTransparency = 1
+
+local speedBox = Instance.new("TextBox", frame)
+speedBox.Size = UDim2.new(1,-20,0,35)
+speedBox.Position = UDim2.new(0,10,0,215)
+speedBox.Text = "1"
+
+local modeBtn = Instance.new("TextButton", frame)
+modeBtn.Size = UDim2.new(1,-20,0,35)
+modeBtn.Position = UDim2.new(0,10,0,255)
+modeBtn.Text = "Mode: Clicks Per Second"
+
+local speedMode = "CPS" -- CPS หรือ DELAY
+
+modeBtn.MouseButton1Click:Connect(function()
+	if speedMode == "CPS" then
+		speedMode = "DELAY"
+		modeBtn.Text = "Mode: Seconds Per Click"
+	else
+		speedMode = "CPS"
+		modeBtn.Text = "Mode: Clicks Per Second"
+	end
+end)
+
+-- =========================
+-- START / STOP
+-- =========================
+local startBtn = Instance.new("TextButton", frame)
+startBtn.Size = UDim2.new(1,-20,0,35)
+startBtn.Position = UDim2.new(0,10,0,300)
+startBtn.Text = "Start"
+
+local stopBtn = Instance.new("TextButton", frame)
+stopBtn.Size = UDim2.new(1,-20,0,35)
+stopBtn.Position = UDim2.new(0,10,0,335)
+stopBtn.Text = "Stop"
+
+-- =========================
+-- SET POSITION LOGIC
+-- =========================
+setBtn.MouseButton1Click:Connect(function()
+	selecting = true
+	coordLabel.Text = "Click somewhere..."
+end)
+
+mouse.Button1Down:Connect(function()
+	if selecting then
+		tempPosition = mouse.Hit.Position
+		coordLabel.Text =
+			"X: "..math.floor(tempPosition.X)..
+			"\nY: "..math.floor(tempPosition.Y)..
+			"\nZ: "..math.floor(tempPosition.Z)
+		confirmBtn.Visible = true
+		cancelBtn.Visible = true
+		selecting = false
+	end
+end)
+
+confirmBtn.MouseButton1Click:Connect(function()
+	savedPosition = tempPosition
+	
+	if markerPart then markerPart:Destroy() end
+	
+	markerPart = Instance.new("Part")
+	markerPart.Size = Vector3.new(1,1,1)
+	markerPart.Position = savedPosition
+	markerPart.Anchored = true
+	markerPart.BrickColor = BrickColor.new("Bright red")
+	markerPart.Parent = workspace
+	
+	confirmBtn.Visible = false
+	cancelBtn.Visible = false
+end)
+
+cancelBtn.MouseButton1Click:Connect(function()
+	tempPosition = nil
+	confirmBtn.Visible = false
+	cancelBtn.Visible = false
+end)
+
+-- =========================
+-- AUTO CLICK LOOP
+-- =========================
+startBtn.MouseButton1Click:Connect(function()
+	if not savedPosition then return end
+	
+	local value = tonumber(speedBox.Text)
+	if not value or value <= 0 then
+		warn("Invalid speed value")
+		return
+	end
+	
+	local delayTime
+	
+	if speedMode == "CPS" then
+		delayTime = 1 / value
+	else
+		delayTime = value
+	end
+	
+	running = true
+	
+	task.spawn(function()
+		while running do
+			print("Clicking at:", savedPosition)
+			
+			-- ใส่ระบบของเกมคุณตรงนี้
+			
+			task.wait(delayTime)
+		end
+	end)
+end)
+
+stopBtn.MouseButton1Click:Connect(function()
+	running = false
+end)
